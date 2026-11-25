@@ -955,3 +955,5 @@ Now, on **Host1**, run `turnutils_natdiscovery -f -p 3478 203.0.113.10`. The `-f
 Based on the test results, it appears that our MikroTik is configured as follows:
 - **Mapping**: EIM
 - **Filtering**: APDF
+
+### 
