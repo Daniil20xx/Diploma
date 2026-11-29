@@ -11,14 +11,12 @@
             "id": "178ea5928940b42f",
             "type": "leaf",
             "state": {
-              "type": "markdown",
+              "type": "image",
               "state": {
-                "file": "Practice (Russian).md",
-                "mode": "source",
-                "source": false
+                "file": "images/Pasted image 20261129161046.png"
               },
-              "icon": "lucide-file",
-              "title": "Practice (Russian)"
+              "icon": "lucide-image",
+              "title": "Pasted image 20261129161046"
             }
           }
         ]
@@ -83,8 +81,7 @@
       }
     ],
     "direction": "horizontal",
-    "width": 200,
-    "collapsed": true
+    "width": 200
   },
   "right": {
     "id": "fb2aca6970cb899a",
@@ -189,21 +186,21 @@
       "bases:Создать новую базу": false
     }
   },
-  "active": "178ea5928940b42f",
+  "active": "cbcdeb1efd1fceaf",
   "lastOpenFiles": [
-    "Pasted image 20261127162811.png",
-    "Pasted image 20261127162544.png",
-    "Pasted image 20261127161126.png",
-    "Pasted image 20261127160334.png",
-    "Pasted image 20261127160045.png",
-    "Pasted image 20261127160036.png",
-    "Pasted image 20261127160024.png",
-    "Pasted image 20261125162650.png",
-    "Pasted image 20261125161722.png",
-    "Pasted image 20261125161601.png",
-    "Pasted image 20261125161459.png",
-    "Practice (English).md",
     "Practice (Russian).md",
+    "images/Pasted image 20261129161046.png",
+    "images/Pasted image 20261129160916.png",
+    "images/Pasted image 20261129160915.png",
+    "images/Pasted image 20261129160914.png",
+    "images/Pasted image 20261129160859.png",
+    "images/Pasted image 20261129160237.png",
+    "images/Pasted image 20261129160235.png",
+    "images/Pasted image 20261129160234.png",
+    "images/Pasted image 20261129160055.png",
+    "images/Pasted image 20261129160037.png",
+    "file:D:/FightGame/Doc.md",
+    "Practice (English).md",
     "Без названия.canvas",
     "images",
     "Set up a TURN server.md",

@@ -1003,11 +1003,26 @@ sudo systemctl restart coturn
 
 ##### Часть 3: результат MicroTik (Заполняется по мере тестирования)
 
-| №   | Целевой класс | Конфигурация         | natdiscovery | свой скрипт | tcpdump (сервер) | Статус      | Комментарий                                |
-| --- | ------------- | -------------------- | ------------ | ----------- | ---------------- | ----------- | ------------------------------------------ |
-| 1   | EIM + APDF    | `masquerade`, дефолт | EIM + APDF   | EIM + APDF  | EIM + APDF       | изначальное | `udp-timeout` 30s, `udp-stream-timeout` 3m |
+| №   | Целевой класс | Конфигурация         | natdiscovery | свой скрипт | tcpdump (сервер) | Статус      | Комментарий                                                                                                                                                                                                                      |
+| --- | ------------- | -------------------- | ------------ | ----------- | ---------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | EIM + APDF    | `masquerade`, дефолт | EIM + APDF   | EIM + APDF  | EIM + APDF       | изначальное | -                                                                                                                                                                                                                                |
+| 2   | EIM + EIF     | ниже EIN правила     | EIM + EIF    | EIM + EIF   | EIM + EIF        | изначальное | Динамический EIF, только для UDP. EIF появляется только при наличии **обоих** EIN-правил: без srcnat EIN или без dstnat EIN результат EIM + APDF. Правило `forward accept connection-nat-state=ein-dnat` на результат не влияет. |
+| 3   | EIM + ADF     |                      |              |             |                  |             |                                                                                                                                                                                                                                  |
+| 4   | ADM + EIF     |                      |              |             |                  |             |                                                                                                                                                                                                                                  |
+| 5   | ADM + ADF     |                      |              |             |                  |             |                                                                                                                                                                                                                                  |
+| 6   | ADM + APDF    |                      |              |             |                  |             |                                                                                                                                                                                                                                  |
+| 7   | APDM + EIF    |                      |              |             |                  |             |                                                                                                                                                                                                                                  |
+| 8   | APDM + ADF    |                      |              |             |                  |             |                                                                                                                                                                                                                                  |
+| 9   | APDM + APDM   |                      |              |             |                  |             |                                                                                                                                                                                                                                  |
+
+
+| №   | Целевой класс | Конфигурация     | natdiscovery | свой скрипт | tcpdump (сервер) | Статус      | Комментарий                                                                                                                                                                                                                      |
+| --- | ------------- | ---------------- | ------------ | ----------- | ---------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2   | EIM + EIF     | ниже EIN правила | EIM + EIF    | EIM + EIF   | EIM + EIF        | изначальное | Динамический EIF, только для UDP. EIF появляется только при наличии **обоих** EIN-правил: без srcnat EIN или без dstnat EIN результат EIM + APDF. Правило `forward accept connection-nat-state=ein-dnat` на результат не влияет. |
 
 ### MicroTik. Определяем, какие типы NAT может выдать
+
+### Default 
 
 Сначала экспортируем наши настройки в MicroTik:
 
@@ -1015,19 +1030,19 @@ sudo systemctl restart coturn
 ip firewall nat export
 ```
 
-![](Pasted%20image%2020261125161459.png)
+![](images/Pasted%20image%2020261125161459.png)
 
 ```MicroTik
 ip firewall filter export
 ```
 
-![](Pasted%20image%2020261125161601.png)
+![](images/Pasted%20image%2020261125161601.png)
 
 ```
 ip firewall connection tracking print
 ```
 
-![](Pasted%20image%2020261125161722.png)
+![](images/Pasted%20image%2020261125161722.png)
 
 Тут запоминаем поля `udp-timeout` и `udp-stream-timeout`. В моем случае они `30s` и `3m` соответственно.
 
@@ -1039,7 +1054,7 @@ ip firewall connection tracking print
 turnutils_natdiscovery -f -m 203.0.113.10
 ```
 
-![](Pasted%20image%2020261125162650.png)
+![](images/Pasted%20image%2020261125162650.png)
 
 После тестов видно, что нам MicroTik настроен следующим образом:
 - **Mapping**: EIM
@@ -1054,7 +1069,7 @@ turnutils_natdiscovery -f -m 203.0.113.10
 sudo tcpdump -ni ens33 -w default_microtik_test1.pcap udp and \( port 3478 or port 3479 \)
 ``` 
 
-![](Pasted%20image%2020261127160045.png)
+![](images/Pasted%20image%2020261127160045.png)
 
 После этого запускаем скрипт:
 
@@ -1062,12 +1077,12 @@ sudo tcpdump -ni ens33 -w default_microtik_test1.pcap udp and \( port 3478 or po
 python3 ./owntest.py 203.0.113.10
 ```
 
-![](Pasted%20image%2020261127160334.png)
+![](images/Pasted%20image%2020261127160334.png)
 
 Видим, что результат `EIM + APDF`.
 Теперь проанализируем траффик с `tcpdump`:
 
-![](Pasted%20image%2020261127162811.png)
+![](images/Pasted%20image%2020261127162811.png)
 
 Мы видим, что первые 4 пары были направлены на выявления типа mapping. А последующие, оставшиеся без ответа, на выявление типа filtering. 
 
@@ -1098,3 +1113,126 @@ python3 ./owntest.py 203.0.113.10
 
 Итог:
 `EIM + APDF`, то есть совпадает с `turnutils_natdiscovery` и выводом нашего скрипта. 
+
+### EIM + EIF
+
+Попробуем создать `EIM + EIF` на MicroTik. 
+По сути это поведение, когда внешний адрес и порт не зависят от адреса и порта, к которым мы подключаемся, а правила фильтрации пропускают любые адреса. 
+
+Сначала отключаем предыдущую настройку NAT:
+
+```MicroTik
+ip firewall nat print
+ip firewall nat disable 0
+ip firewall nat print
+```
+
+![](images/Pasted%20image%2020261129151126.png)
+
+После этого удаляем текущие соединения (если есть): 
+
+```MicroTik
+ip firewall connection remove [find]
+```
+
+
+После этого проверяем, что nat действительно не работает. Для этого с **Host1** пингуем внешний адрес, например, `203.0.113.10`:
+
+![](images/Pasted%20image%2020261129151903.png)
+
+Теперь настроим новые настройки nat. 
+
+```MicroTik
+/ip firewall nat
+add action=endpoint-independent-nat chain=srcnat out-interface=ether2 protocol=udp randomise-ports=no comment="EIM + EIF"
+add action=endpoint-independent-nat chain=dstnat in-interface=ether2 protocol=udp randomise-ports=no comment="EIM + EIF"
+```
+
+Во время проверки роботоспобосности, стало ясно, что пинг не проходит:
+
+![](images/Pasted%20image%2020261129152832.png)
+
+После мониторинга траффика ъ становиться ясно, что маршрутизатор не подменяет ip.
+Ниже предоставлен дамп с **PublicHost**:
+
+![](images/Pasted%20image%2020261129153822.png)
+
+Подмена не происходит, так как правило `masquerade` мы отключили. Наше правило, которое мы добавили выше работает только для udp. То есть, если запустить нашу утилиту для проверки типа mapping и filtering, то она сработает и выведет результат:
+
+![](images/Pasted%20image%2020261129155406.png)
+
+То есть конечная реализация будет выглядеть следующим образом:
+
+```MicroTik
+/ip firewall nat add chain=srcnat action=endpoint-independent-nat protocol=udp out-interface=ether2 randomise-ports=no place-before=0
+
+/ip firewall nat add chain=dstnat action=endpoint-independent-nat protocol=udp in-interface=ether2 randomise-ports=no place-before=0
+
+/ip firewall nat add chain=srcnat action=masquarade randomise-ports=no out-interface=ether2
+```
+
+![](images/Pasted%20image%2020261129155715.png)
+
+Как можно заметить, появилось правило `place-before`, которое ставит правила выше остальных. Это необходимо, чтобы старые правила не перекрывали старые.
+Конечно, в моем случае я все сначала удалил, так что мне нет необходимости указывать данный аргумент, но все же лучше указать. 
+
+Так же нам надо добавить правило `masquarade`. 
+
+```
+/ip firewall filter add chain=forward action=accept connection-nat-state=ein-dnat in-interface=ether2
+```
+
+![](images/Pasted%20image%2020261129155735.png)
+
+Теперь `ping` проходит:
+
+![](images/Pasted%20image%2020261129155810.png)
+
+Проверим тип nat:
+
+1) Python код:
+
+![](images/Pasted%20image%2020261129155958.png)
+
+Вывод: `EIM + EIF`
+
+2) Dump:
+
+![](images/Pasted%20image%2020261129160055.png)
+
+Видно, что для `mapping` внешний адрес был один
+
+![](images/Pasted%20image%2020261129160859.png)
+
+Для `filtering`:
+
+![](images/Pasted%20image%2020261129160916.png)
+
+Вывод: `EIM + EIF`
+
+3) `turnutils_natdiscovery`
+
+![](images/Pasted%20image%2020261129161046.png)
+
+Вывод: `EIM + EIF`
+
+Все три результата показали `EIM + EIF`, но это работает только для UDP. Полная конфигурация:
+
+```MicroTik
+/ip firewall nat add chain=srcnat action=endpoint-independent-nat protocol=udp out-interface=ether2 randomise-ports=no place-before=0
+
+/ip firewall nat add chain=dstnat action=endpoint-independent-nat protocol=udp in-interface=ether2 randomise-ports=no place-before=0
+
+/ip firewall nat add chain=srcnat action=masquarade randomise-ports=no out-interface=ether2
+
+/ip firewall filter add chain=forward action=accept connection-nat-state=ein-dnat in-interface=ether2
+```
+
+Также, я после поигрался с настройками srcnat и dstnat и filtering и пришел к следующему выводу: 
+
+| srcnat (EIN) | dstnat (EIN) | masquerade | filter (forward accept) | Результат  |
+| ------------ | ------------ | ---------- | ----------------------- | ---------- |
+| да           | да           | да         | да                      | EIM + EIF  |
+| да           | да           | да         | нет                     | EIM + EIF  |
+| нет          | да           | да         | да                      | EIM + APDF |
+| да           | нет          | да         | да                      | EIM + APDF |
