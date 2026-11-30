@@ -1236,3 +1236,77 @@ add action=endpoint-independent-nat chain=dstnat in-interface=ether2 protocol=ud
 | да           | да           | да         | нет                     | EIM + EIF  |
 | нет          | да           | да         | да                      | EIM + APDF |
 | да           | нет          | да         | да                      | EIM + APDF |
+
+### EIM + ADF (???)
+
+Попробуем настроить `EIM + ADF`.
+
+Для этого воспользуемся настройкой `EIM + EIF`, а дальше поверх наложим правила фильтрации и посмотрим, даст ли это ожидаемый результат. 
+
+```MicroTik
+/ip firewall nat add chain=srcnat action=endpoint-independent-nat protocol=udp out-interface=ether2 randomise-ports=no place-before=0
+
+/ip firewall nat add chain=dstnat action=endpoint-independent-nat protocol=udp in-interface=ether2 randomise-ports=no place-before=0
+
+/ip firewall nat add chain=srcnat action=masquarade randomise-ports=no out-interface=ether2
+```
+
+Далее для более простой работы, я буду использовать программу WinBox, которая предоставляет настройки MicroTik в графической оболочке. 
+
+Загружаем для нашей машины Winbox с офицального сайта:
+https://mikrotik.com/download/winbox
+
+В моем случае я установил WinBox на **Host1**.
+
+Открываем программу и подключаемся к роутеру. Я подключаюсь по MAC адресу, чтобы при модификации ip адресов, содеинениее не слетело.
+
+![](images/Pasted%20image%2020261130151319.png)
+
+Логин и пароль остаются от MicroTik.
+
+Во вкладке `ip -> firewall -> nat` можно увидеть наши настройки nat.
+
+![](images/Pasted%20image%2020261130151452.png)
+
+Правило фильтрации ADF говорит, что нельзя получить пакет от адреса, с которым ранее мы не инициализировали связь.
+
+Добавим правило маркировки. То есть все пакеты, которые вышли из внутренней сети, будут попадать в таблицу. Для этого во вкладке Merge: 
+
+- **General -> Chain:** prerouting
+- **General -> in-interface:** ether1
+- **Action -> Action:** add-dst-to-address-list
+- **Action -> Adress List**: contacted (Любое название)
+- **Action -> Timeout:** 00:01:00 (1 минута)
+
+![](images/Pasted%20image%2020261130154540.png)
+
+![](images/Pasted%20image%2020261130155042.png)
+
+Теперь, если, например, с **Host1** пропинговать **PublicHost**, то можем заметить, что в таблице появляется ip адрес:
+
+![](images/Pasted%20image%2020261130155518.png)
+
+После этого зайдем в `nat -> dstnat` и отредактируем поле `src address list`, вписав туда `contracted`. 
+
+![](images/Pasted%20image%2020261130174150.png)
+
+Во время тестов, python код и утилита `turnutlis_natdiscovery -f -m` выдали `EIM + EIF`:
+
+![](images/Pasted%20image%2020261130174350.png)
+
+![](images/Pasted%20image%2020261130174525.png)
+
+Я перепробовал еще много результатов, но иного вывода не получил. Когда я решил проанализировать пакеты и выяснить причину, я пришел к выводу, что проблема заключается в том, что таблица `contracted` в MicroTik, которую мы создали, содержит только ip адреса, а значит запись формируется по `IP -> IP`, а не `IP:port -> IP`. 
+
+Это отчетливо видно, если проанализировать пакеты:
+
+![](images/Pasted%20image%2020261130174802.png)
+
+Видно, что на этапе определения типа mapping, мы уже обращаемся к адресу `203.0.113.11`, что создает запись в таблице. Из-за этого при определении типа `filtering`, пакеты пропускаются MicroTik. 
+
+Для подтверждения гипотезы можно провести тест: определить только тип filtering без предыдущей инициализации с помощью mapping. 
+Например, воспользуемся утилитой `turnutils_natdiscovery`:
+
+![](images/Pasted%20image%2020261130175113.png)
+
+Можно заметить, что тип `filtering` получился `ADF`.
