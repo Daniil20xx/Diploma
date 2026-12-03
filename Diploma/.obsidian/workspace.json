@@ -11,12 +11,14 @@
             "id": "178ea5928940b42f",
             "type": "leaf",
             "state": {
-              "type": "image",
+              "type": "markdown",
               "state": {
-                "file": "images/Pasted image 20261202170054.png"
+                "file": "Practice (Russian).md",
+                "mode": "source",
+                "source": false
               },
-              "icon": "lucide-image",
-              "title": "Pasted image 20261202170054"
+              "icon": "lucide-file",
+              "title": "Practice (Russian)"
             }
           }
         ]
@@ -81,7 +83,8 @@
       }
     ],
     "direction": "horizontal",
-    "width": 200
+    "width": 200,
+    "collapsed": true
   },
   "right": {
     "id": "fb2aca6970cb899a",
@@ -186,19 +189,20 @@
       "bases:Создать новую базу": false
     }
   },
-  "active": "cbcdeb1efd1fceaf",
+  "active": "178ea5928940b42f",
   "lastOpenFiles": [
+    "Pasted image 20261203170945.png",
+    "Pasted image 20261203170931.png",
+    "Pasted image 20261203164805.png",
+    "Pasted image 20261203164541.png",
+    "Pasted image 20261203164325.png",
+    "Pasted image 20261203163457.png",
+    "Pasted image 20261203163327.png",
+    "Pasted image 20261203163147.png",
+    "Pasted image 20261203162954.png",
+    "Pasted image 20261203162950.png",
+    "Pasted image 20261203162930.png",
     "Practice (Russian).md",
-    "images/Pasted image 20261202170054.png",
-    "images/Pasted image 20261202170011.png",
-    "images/Pasted image 20261202165603.png",
-    "images/Pasted image 20261202165505.png",
-    "images/Pasted image 20261202164213.png",
-    "images/Pasted image 20261202163753.png",
-    "images/Pasted image 20261202163230.png",
-    "images/Pasted image 20261202163145.png",
-    "images/Pasted image 20261202162850.png",
-    "images/Pasted image 20261202162849.png",
     "MikroTik.md",
     "Practice (English).md",
     "file:D:/FightGame/Doc.md",
