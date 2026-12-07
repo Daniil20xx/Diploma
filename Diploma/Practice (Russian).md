@@ -1396,33 +1396,33 @@ https://mikrotik.com/download/winbox
 | 4   | both addresses and port : 5 / 3 | 39322-52428 |
 | 5   | both addresses and port : 5 / 4 | 52429-65535 |
 
-![](Pasted%20image%2020261203162954.png)
+![](images/Pasted%20image%2020261203162954.png)
 
 Таким образом получается 5 правил:
 
-![](Pasted%20image%2020261203162930.png)
+![](images/Pasted%20image%2020261203162930.png)
 
 Проведем тест:
 
 1) `turnutils_natdiscovery`:
 
-![](Pasted%20image%2020261203163147.png)
+![](images/Pasted%20image%2020261203163147.png)
 
 Вывод: `APDM + APDF`
 
 2) Python код:
 
-![](Pasted%20image%2020261203163327.png)
+![](images/Pasted%20image%2020261203163327.png)
 
 3) Wireshark:
 
 Для каждой новой пары ip:port выдается новый внешний порт, что соответствует  поведению `Address and Port Dependent Mapping`:
 
-![](Pasted%20image%2020261203163457.png)
+![](images/Pasted%20image%2020261203163457.png)
 
 Для **filtering** можно заметить, что пользователь так и не получил ответ, что говорит об поведении `APDF`, который и так используется в `masquarade`:
 
-![](Pasted%20image%2020261203164325.png)
+![](images/Pasted%20image%2020261203164325.png)
 
 Вывод: `APDM + APDF`
 
@@ -1430,17 +1430,114 @@ https://mikrotik.com/download/winbox
 
 Python test: 
 
-![](Pasted%20image%2020261203164541.png)
+![](images/Pasted%20image%2020261203164541.png)
 
 turnutils_natdiscovery:
 
-![](Pasted%20image%2020261203164805.png)
+![](images/Pasted%20image%2020261203164805.png)
 
 Это происходит из-за того, что новые соединения попадают в тот же диапазон портов, что и раньше, а в логике MicroTik стоит правило: сохранять порт при возможности. Чтобы это исправить, можно добавить больше правил `masquarade`, например, в моем случае я увеличил деление до 15 правил:
 
-![](Pasted%20image%2020261203170945.png)
+![](images/Pasted%20image%2020261203170945.png)
 
 После этого проблем не наблюдалось. 
 
-![](Pasted%20image%2020261203170931.png)
+![](images/Pasted%20image%2020261203170931.png)
+
+### ADM + APDF Version 2
+
+попробуем натсроить такое повделение снова, только в этот раз с `per-connection-classifier`: 
+
+```
+/ip firewall nat
+
+add chain=srcnat protocol=udp out-interface=ether2 per-connection-classifier=both-addresses:20/0 action=masquerade to-ports=0-3276
+add chain=srcnat protocol=udp out-interface=ether2 per-connection-classifier=both-addresses:20/1 action=masquerade to-ports=3277-6553
+add chain=srcnat protocol=udp out-interface=ether2 per-connection-classifier=both-addresses:20/2 action=masquerade to-ports=6554-9830
+add chain=srcnat protocol=udp out-interface=ether2 per-connection-classifier=both-addresses:20/3 action=masquerade to-ports=9831-13107
+add chain=srcnat protocol=udp out-interface=ether2 per-connection-classifier=both-addresses:20/4 action=masquerade to-ports=13108-16384
+add chain=srcnat protocol=udp out-interface=ether2 per-connection-classifier=both-addresses:20/5 action=masquerade to-ports=16385-19661
+add chain=srcnat protocol=udp out-interface=ether2 per-connection-classifier=both-addresses:20/6 action=masquerade to-ports=19662-22938
+add chain=srcnat protocol=udp out-interface=ether2 per-connection-classifier=both-addresses:20/7 action=masquerade to-ports=22939-26215
+add chain=srcnat protocol=udp out-interface=ether2 per-connection-classifier=both-addresses:20/8 action=masquerade to-ports=26216-29492
+add chain=srcnat protocol=udp out-interface=ether2 per-connection-classifier=both-addresses:20/9 action=masquerade to-ports=29493-32769
+add chain=srcnat protocol=udp out-interface=ether2 per-connection-classifier=both-addresses:20/10 action=masquerade to-ports=32770-36046
+add chain=srcnat protocol=udp out-interface=ether2 per-connection-classifier=both-addresses:20/11 action=masquerade to-ports=36047-39323
+add chain=srcnat protocol=udp out-interface=ether2 per-connection-classifier=both-addresses:20/12 action=masquerade to-ports=39324-42600
+add chain=srcnat protocol=udp out-interface=ether2 per-connection-classifier=both-addresses:20/13 action=masquerade to-ports=42601-45877
+add chain=srcnat protocol=udp out-interface=ether2 per-connection-classifier=both-addresses:20/14 action=masquerade to-ports=45878-49154
+add chain=srcnat protocol=udp out-interface=ether2 per-connection-classifier=both-addresses:20/15 action=masquerade to-ports=49155-52431
+add chain=srcnat protocol=udp out-interface=ether2 per-connection-classifier=both-addresses:20/16 action=masquerade to-ports=52432-55707
+add chain=srcnat protocol=udp out-interface=ether2 per-connection-classifier=both-addresses:20/17 action=masquerade to-ports=55708-58983
+add chain=srcnat protocol=udp out-interface=ether2 per-connection-classifier=both-addresses:20/18 action=masquerade to-ports=58984-62259
+add chain=srcnat protocol=udp out-interface=ether2 per-connection-classifier=both-addresses:20/19 action=masquerade to-ports=62260-65535
+
+add chain=srcnat action=masquerade protocol=!udp out-interface=ether2
+```
+
+Проверяем: 
+
+Отдельно `filtering`:
+
+![](images/Pasted%20image%2020261207150057.png)
+
+Вывод: `APDF`
+
+Отдельно `mapping`:
+
+![](images/Pasted%20image%2020261207150401.png)
+
+Вывод: `ADM`
+
+Три теста:
+
+1) `turnutils`:
+
+![](images/Pasted%20image%2020261207150456.png)
+
+Вывод: `ADM + APDF`
+
+2) Python test:
+
+![](images/Pasted%20image%2020261207150620.png)
+
+3) Wireshark
+
+Видно, что при определении типа `mapping`, адрес `203.0.113.10` получил порт `4997`, а адрес `203.0.113.11` получил порт `62729`, что соответствует поведению `ADM`.
+
+![](images/Pasted%20image%2020261207151116.png)
+
+При определении `filtering`, **Host1** так и не получил ответ от другого адреса и порта, что соответcвует поведению `APDF`:
+
+![](images/Pasted%20image%2020261207151415.png)
+
+### ADM + EIF 
+
+настроим `EIM + EIF` и модифицируем разделение по блокам:
+
+```
+/ip firewall nat
+
+add chain=srcnat action=endpoint-independent-nat protocol=udp out-interface=ether2 per-connection-classifier=both-addresses:5/0 to-ports=0-13106
+add chain=srcnat action=endpoint-independent-nat protocol=udp out-interface=ether2 per-connection-classifier=both-addresses:5/1 to-ports=13107-26213
+add chain=srcnat action=endpoint-independent-nat protocol=udp out-interface=ether2 per-connection-classifier=both-addresses:5/2 to-ports=26214-39321
+add chain=srcnat action=endpoint-independent-nat protocol=udp out-interface=ether2 per-connection-classifier=both-addresses:5/3 to-ports=39322-52428
+add chain=srcnat action=endpoint-independent-nat protocol=udp out-interface=ether2 per-connection-classifier=both-addresses:5/4 to-ports=52429-65535
+
+/ip firewall nat
+
+add chain=dstnat action=endpoint-independent-nat protocol=udp in-interface=ether2 per-connection-classifier=both-addresses-and-port:5/0 to-ports=0-13106
+add chain=dstnat action=endpoint-independent-nat protocol=udp in-interface=ether2 per-connection-classifier=both-addresses-and-port:5/1 to-ports=13107-26213
+add chain=dstnat action=endpoint-independent-nat protocol=udp in-interface=ether2 per-connection-classifier=both-addresses-and-port:5/2 to-ports=26214-39321
+add chain=dstnat action=endpoint-independent-nat protocol=udp in-interface=ether2 per-connection-classifier=both-addresses-and-port:5/3 to-ports=39322-52428
+add chain=dstnat action=endpoint-independent-nat protocol=udp in-interface=ether2 per-connection-classifier=bboth-addresses-and-port:5/4 to-ports=52429-65535
+
+
+```
+
+...
+
+Не работает, поведение `EIM + EIF` сохраняется. Возможно, это специфика `ein` в MicroTik.
+
+Даже просто обычный `masquarade` с правилом filtering пропускать все ip, которые есть в списке, назначенные mangle, не работает...
 
